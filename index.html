@@ -296,8 +296,7 @@ table.cal td.nb{border:0}
       <div class="grid">
         <div><label>วันเลือกตั้งที่กำหนดเอง (ไม่บังคับ)</label><div class="dt" id="d_manual"></div>
           <div class="hint">วันเลือกตั้งต้องเป็นวันอาทิตย์ที่ครบวันที่ 60 หรือก่อนครบวันที่ 60 เว้นว่าง = ระบบเลือกวันอาทิตย์ล่าสุดที่ไม่เกินวันที่ 60<br>
-            • กรณีครบวาระ / กรณีพ้นตำแหน่งด้วยเหตุอื่น: วันที่กรอกเป็นวันที่ 0 วันถัดไปเป็นวันที่ 1<br>
-            • กรณีแทนตำแหน่งที่ว่าง: วันที่กรอกเป็นวันที่ 1</div>
+            • ทุกกรณี: วันสิ้นสภาพของสมาชิกที่กรอกเป็นวันที่ 0 วันถัดไปเป็นวันที่ 1</div>
           <div id="electionPreview" style="font-weight:700;color:#1f5fbf;margin-top:6px;font-size:14px"></div></div>
       </div>
 
@@ -436,9 +435,9 @@ return o;
 }
 function say(t,err){$('msg').innerHTML=t?`<div class="warn" style="background:${err?'#f8d7da':'#d4edda'}">${t}</div>`:''}
 function safeISO(f){try{return getISO(f)}catch(e){return ''}}
-// กรณีที่นับวันที่กรอกเป็นวันที่ 0 (ต้องตรงกับ ZERO_BASED_CASES ใน Code.gs)
-const ZERO_CASES=['กรณีพ้นตำแหน่งด้วยเหตุอื่นใดนอกจากครบวาระ','กรณีครบวาระ'];
-const startDay=ct=>ZERO_CASES.indexOf(ct)>=0?0:1;
+// ทุกกรณี: วันสิ้นสภาพของสมาชิก = วันที่ 0, วันถัดไป = วันที่ 1 (ต้องตรงกับ startDay_ ใน Code.gs)
+const START_DAY=0;
+const startDay=ct=>START_DAY;
 function calcElectionPreview(ev){
 try{
 const expiry=getISO('expiry');
@@ -761,6 +760,8 @@ function render(inp,res){
   const line2='แผนการจัดการเลือกตั้ง';
   const line3=esc(`${inp.name||''} ${inp.caseType||''}`.trim());
   const line4=`จังหวัดกำแพงเพชร (เลือกตั้งวัน${dayName}ที่ ${fmt(E)})`;
+  // ทุกกรณี: วันสิ้นสภาพ = วันที่ 0 (ใช้ค่าจากเซิร์ฟเวอร์ ถ้าไม่มีใช้ START_DAY)
+  const sdv=(res.startDay==null?START_DAY:res.startDay);
 
   const fmtRange=(s,e)=>{
     if(s===e)return fmt(s);
@@ -779,8 +780,7 @@ function render(inp,res){
       p1+=`<tr class="mo"><td colspan="3">${ML[a[1]-1]} ${a[0]+543}</td></tr>`;
     }
     const rng=it.end!==it.start;
-    const sdv0=(res.startDay==null?1:res.startDay);
-    const note=rng?(diff(it.end,it.start)+1)+' วัน':(it.key==='expiry'||it.key==='election'?'วันที่ '+(diff(it.start,inp.expiry)+sdv0):'');
+    const note=rng?(diff(it.end,it.start)+1)+' วัน':(it.key==='expiry'||it.key==='election'?'วันที่ '+(diff(it.start,inp.expiry)+sdv):'');
     const isEl=it.key==='election';
     const lbl=isEl?'<b>'+it.label+'</b>':it.label;
     p1+=`<tr${isEl?' class="el"':''}><td style="text-align:center">${fmtRange(it.start,it.end)}</td><td>${lbl}</td><td style="text-align:center">${note}</td></tr>`;
@@ -797,7 +797,6 @@ function render(inp,res){
     p2+='<table class="cal">';
     p2+=row('วันที่',d=>`<td class="${cls(d)}">${+d.slice(8)}</td>`);
     p2+=row('เดือน',d=>`<td class="${cls(d)}">${MS[+d.slice(5,7)-1]}</td>`);
-    const sdv=(res.startDay==null?1:res.startDay);
     p2+=row('นับแต่วันที่พ้นฯ',d=>`<td>${diff(d,inp.expiry)+sdv}</td>`);
     p2+=row('นับจากวันเลือกตั้ง',d=>`<td class="${d===E?'el':''}">${Math.abs(diff(d,E))}</td>`);
     items.forEach(it=>{
